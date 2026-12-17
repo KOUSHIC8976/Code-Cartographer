@@ -1,0 +1,7 @@
+sentence-transformers>=2.2.2
+scikit-learn>=1.3.0
+openai>=1.3.0
+google-generativeai>=0.3.0
+python-dotenv>=1.0.0
+PySide6
+neo4j

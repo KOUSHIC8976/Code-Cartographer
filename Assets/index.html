@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="cytoscape.min.js"></script>
+    <style>
+        body { margin: 0; background-color: #121212; font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; overflow: hidden; color: #eee; }
+        #cy { width: 100vw; height: 100vh; display: block; }
+        
+        /* HOVER TOOLTIP */
+        #tooltip {
+            position: absolute;
+            z-index: 1000;
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+            pointer-events: none;
+            font-size: 11px;
+            font-family: 'Consolas', monospace;
+            color: #80cbc4;
+            white-space: pre-wrap;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        }
+
+        /* PROFESSIONAL SIDE PANEL */
+        #side-panel {
+            position: absolute;
+            top: 20px; left: 20px;
+            width: 320px;
+            max-height: 85vh;
+            background: rgba(30, 30, 35, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #444;
+            border-left: 5px solid #0074D9;
+            padding: 24px;
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.5);
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* TYPOGRAPHY */
+        h2 { margin-top: 0; font-size: 20px; font-weight: 600; color: #fff; letter-spacing: 0.5px; }
+        h4 { margin: 18px 0 8px 0; color: #888; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        p { font-size: 14px; line-height: 1.6; color: #ccc; margin: 0; }
+        
+        /* TAGS */
+        .role-tag {
+            display: inline-block;
+            background: #1e3a5f;
+            color: #4fc3f7;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .code-block {
+            background: #111;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 11px;
+            color: #a5d6a7;
+            border: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cy"></div>
+    <div id="tooltip"></div>
+    
+    <div id="side-panel">
+        <h2 id="panel-title">Node Title</h2>
+        <div id="panel-content"></div>
+    </div>
+
+    <script>
+        var cy = cytoscape({
+            container: document.getElementById('cy'),
+            style: [
+                {
+                    selector: 'node[type="Folder"]',
+                    style: {
+                        'background-color': '#252526',
+                        'background-opacity': 0.5,
+                        'border-width': 2,
+                        'border-color': '#444',
+                        'shape': 'round-rectangle',
+                        'label': 'data(label)',
+                        'text-valign': 'top',
+                        'color': '#888',
+                        'font-size': 14,
+                        'font-weight': 'bold',
+                        'padding': 12
+                    }
+                },
+                {
+                    selector: 'node[type="File"]',
+                    style: {
+                        'background-color': '#0074D9',
+                        'width': 22, 'height': 22,
+                        'label': 'data(label)',
+                        'font-size': 11,
+                        'color': '#ddd',
+                        'text-valign': 'bottom',
+                        'text-margin-y': 6
+                    }
+                },
+                {
+                    selector: 'node[type="Cluster"]',
+                    style: {
+                        'background-color': '#FF851B',
+                        'shape': 'hexagon',
+                        'width': 55, 'height': 55,
+                        'label': 'data(label)',
+                        'font-size': 13,
+                        'font-weight': 'bold',
+                        'text-wrap': 'wrap',
+                        'text-max-width': 80,
+                        'color': '#fff'
+                    }
+                },
+                {
+                    selector: 'edge[style="dashed"]',
+                    style: {
+                        'width': 1.5,
+                        'line-color': '#555',
+                        'line-style': 'dashed',
+                        'target-arrow-color': '#555',
+                        'target-arrow-shape': 'triangle',
+                        'curve-style': 'bezier',
+                        'arrow-scale': 0.8
+                    }
+                },
+                {
+                    selector: 'edge[style="solid"]',
+                    style: {
+                        'width': 1,
+                        'line-color': '#FF851B',
+                        'opacity': 0.15,
+                        'curve-style': 'haystack'
+                    }
+                }
+            ],
+            layout: {
+                name: 'cose',
+                padding: 60,
+                nodeRepulsion: 10000,
+                idealEdgeLength: 80,
+                nestingFactor: 0.1
+            }
+        });
+
+        // HOVER: SHOW FUNCTIONS
+        cy.on('mouseover', 'node', function(evt){
+            var node = evt.target;
+            if (node.data('type') === 'File' && node.data('tooltip')) {
+                var t = document.getElementById('tooltip');
+                t.style.display = 'block';
+                t.style.left = (evt.renderedPosition.x + 25) + 'px';
+                t.style.top = (evt.renderedPosition.y + 25) + 'px';
+                t.innerText = "Functions:\n" + node.data('tooltip');
+            }
+        });
+
+        cy.on('mouseout', 'node', function(){
+            document.getElementById('tooltip').style.display = 'none';
+        });
+
+        // CLICK: SHOW PROFESSIONAL THEORY
+        cy.on('tap', 'node', function(evt){
+            var node = evt.target;
+            var type = node.data('type');
+            var panel = document.getElementById('side-panel');
+            var title = document.getElementById('panel-title');
+            var content = document.getElementById('panel-content');
+
+            panel.style.display = 'block';
+            title.innerText = node.data('label');
+
+            if (type === 'File') {
+                panel.style.borderLeftColor = "#0074D9";
+                var role = node.data('theory_role');
+                var theory = node.data('theory_desc');
+                var stats = node.data('stats');
+                var funcs = node.data('tooltip') || "None";
+
+                content.innerHTML = `
+                    <div class="role-tag">${role}</div>
+                    <p>${theory}</p>
+                    
+                    <h4>Connectivity Specs</h4>
+                    <p style="font-size:12px; color:#aaa;">${stats}</p>
+
+                    <h4>Defined Functions</h4>
+                    <div class="code-block">${funcs}</div>
+                `;
+            } 
+            else if (type === 'Cluster') {
+                panel.style.borderLeftColor = "#FF851B";
+                var desc = node.data('desc');
+                content.innerHTML = `
+                    <div class="role-tag" style="background:#663300; color:#ffcc80">Architectural Cluster</div>
+                    
+                    <h4>Multibriefing</h4>
+                    <p>${desc}</p>
+                    
+                    <h4>Analysis Source</h4>
+                    <p style="font-size:12px; color:#aaa;">Gemini AI (Semantic Embedding)</p>
+                `;
+            }
+            else {
+                panel.style.display = 'none';
+            }
+        });
+
+        function updateGraph(elements) {
+            cy.elements().remove();
+            cy.add(elements);
+            cy.layout({ 
+                name: 'cose', 
+                animate: true,
+                nodeRepulsion: 9000,
+                idealEdgeLength: 100,
+                nestingFactor: 5 
+            }).run();
+        }
+    </script>
+</body>
+</html>
